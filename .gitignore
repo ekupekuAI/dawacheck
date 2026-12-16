@@ -1,0 +1,26 @@
+# Secrets - never commit these
+.env
+.env.*
+!.env.example
+*.key
+*.pem
+
+# Node
+node_modules/
+.next/
+dist/
+next-env.d.ts
+*.tsbuildinfo
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Hosting
+.vercel/
+
+# OS
+Thumbs.db
+.DS_Store
