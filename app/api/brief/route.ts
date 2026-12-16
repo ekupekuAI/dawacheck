@@ -30,17 +30,14 @@ export async function GET(request: Request) {
   }
 
   try {
-    // 1. Does memory know this maker yet? If not, learn it now.
+    // 1. Does memory know this maker yet? If not, learn it now, and wait
+    //    until the records are stored so the answer can cite them.
     let recalled = (await recallMaker(maker.key)) as Recalled[];
     let learnedNow = false;
     if (recalled.length === 0) {
-      await retainBatches(maker.records);
+      await retainBatches(maker.records, { wait: true });
       learnedNow = true;
-      const enough = Math.min(maker.records.length, 10);
-      for (let attempt = 0; attempt < 8 && recalled.length < enough; attempt++) {
-        await sleep(5000);
-        recalled = (await recallMaker(maker.key)) as Recalled[];
-      }
+      recalled = (await recallMaker(maker.key)) as Recalled[];
     }
 
     // 2. Ask memory for the patterns, with our own counts as context.
@@ -52,11 +49,14 @@ export async function GET(request: Request) {
       lastMonth: maker.lastMonth,
       reasons: maker.reasons.slice(0, 4),
     };
-    const answer = await reflectMaker(maker.key, facts);
-
-    // 3. Keep only what matches this maker's official records.
+    // 3. Keep only what matches this maker's official records. If nothing
+    //    matched, memory was probably still filing them: ask once more.
     const byId = new Map(maker.records.map((record) => [record.id, record]));
-    const checked = checkBrief(answer.structured_output, byId);
+    let checked = checkBrief((await reflectMaker(maker.key, facts)).structured_output, byId);
+    if (checked.checks.verified === 0 && checked.checks.cited > 0) {
+      await sleep(4000);
+      checked = checkBrief((await reflectMaker(maker.key, facts)).structured_output, byId);
+    }
 
     return NextResponse.json({
       source: SOURCE_URL,
