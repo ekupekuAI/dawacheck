@@ -1,0 +1,8 @@
+# Not needed on the server, and some of it is private working material.
+.env
+.env.*
+!.env.example
+reports/
+research_notes/
+band/
+.claude/
