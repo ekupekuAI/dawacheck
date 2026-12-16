@@ -59,4 +59,9 @@ Never commit `.env`.
 | `lib/makers.mjs` | Joins the many spellings of one maker into one maker |
 | `scripts/build-makers.mjs` | Builds `data/makers.json`, one entry per maker |
 | `data/makers.json` | Every maker with its failed batches, months and spellings |
+| `lib/hindsight.mjs` | Saves records into memory, recalls them, and asks memory for patterns |
+| `lib/checker.mjs` | Keeps only cited records that match the official data |
+| `app/api/brief` | The maker brief: official counts plus checked patterns from memory |
+| `app/api/notes` | Saves what the buyer says about a maker |
+| `scripts/init-bank.mjs`, `scripts/load-memory.mjs` | Set up the memory bank and load makers into it |
 | `.env.example` | The keys the project needs, without values |

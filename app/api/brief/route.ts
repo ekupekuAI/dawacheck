@@ -1,0 +1,110 @@
+import { NextResponse } from "next/server";
+import { SOURCE_URL, getMaker } from "@/lib/records";
+import { recallMaker, reflectMaker, retainBatches } from "@/lib/hindsight.mjs";
+import { checkBrief } from "@/lib/checker.mjs";
+
+export const dynamic = "force-dynamic";
+export const maxDuration = 60;
+
+const sleep = (ms: number) => new Promise((done) => setTimeout(done, ms));
+
+type Recalled = { type?: string; text?: string };
+
+function countTypes(results: Recalled[]) {
+  const byType: Record<string, number> = {};
+  for (const result of results) {
+    const type = result.type ?? "other";
+    byType[type] = (byType[type] ?? 0) + 1;
+  }
+  return byType;
+}
+
+// GET /api/brief?maker=<key>
+// The maker's record from the official data, plus the patterns memory finds,
+// with every cited record checked against the official data.
+export async function GET(request: Request) {
+  const key = new URL(request.url).searchParams.get("maker") ?? "";
+  const maker = getMaker(key);
+  if (!maker) {
+    return NextResponse.json({ error: "No failed batches are on record for this maker." }, { status: 404 });
+  }
+
+  try {
+    // 1. Does memory know this maker yet? If not, learn it now.
+    let recalled = (await recallMaker(maker.key)) as Recalled[];
+    let learnedNow = false;
+    if (recalled.length === 0) {
+      await retainBatches(maker.records);
+      learnedNow = true;
+      const enough = Math.min(maker.records.length, 10);
+      for (let attempt = 0; attempt < 8 && recalled.length < enough; attempt++) {
+        await sleep(5000);
+        recalled = (await recallMaker(maker.key)) as Recalled[];
+      }
+    }
+
+    // 2. Ask memory for the patterns, with our own counts as context.
+    const facts = {
+      name: maker.name,
+      batches: maker.batches,
+      months: maker.months.length,
+      firstMonth: maker.firstMonth,
+      lastMonth: maker.lastMonth,
+      reasons: maker.reasons.slice(0, 4),
+    };
+    const answer = await reflectMaker(maker.key, facts);
+
+    // 3. Keep only what matches this maker's official records.
+    const byId = new Map(maker.records.map((record) => [record.id, record]));
+    const checked = checkBrief(answer.structured_output, byId);
+
+    return NextResponse.json({
+      source: SOURCE_URL,
+      maker: {
+        key: maker.key,
+        name: maker.name,
+        batches: maker.batches,
+        months: maker.months.length,
+        firstMonth: maker.firstMonth,
+        lastMonth: maker.lastMonth,
+        states: maker.states,
+        spellings: maker.spellings,
+        reasons: maker.reasons,
+        perMonth: maker.perMonth,
+      },
+      brief: {
+        summary: checked.summary,
+        buyerNotes: checked.buyerNotes,
+        patterns: checked.patterns.map((pattern: { title: string; why: string; recordIds: string[] }) => ({
+          title: pattern.title,
+          why: pattern.why,
+          records: pattern.recordIds.map((id) => {
+            const record = byId.get(id)!;
+            return {
+              id,
+              month: record.month,
+              product: record.product,
+              batch: record.batch,
+              kinds: record.kinds,
+              reason: record.reason,
+              testedBy: record.testedBy,
+            };
+          }),
+        })),
+      },
+      checks: checked.checks,
+      memory: { recalled: recalled.length, byType: countTypes(recalled), learnedNow },
+    });
+  } catch (error) {
+    // Memory is down or slow: still show the official record, and say so.
+    return NextResponse.json(
+      {
+        source: SOURCE_URL,
+        maker: { key: maker.key, name: maker.name, batches: maker.batches, months: maker.months.length },
+        error: "Memory could not be reached, so only the official counts are shown.",
+        detail: error instanceof Error ? error.message.slice(0, 200) : String(error),
+      },
+      { status: 503 },
+    );
+  }
+}
