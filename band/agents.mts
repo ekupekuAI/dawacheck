@@ -16,7 +16,7 @@ import { Agent, GenericAdapter } from "@band-ai/sdk";
 import { makerKey } from "../lib/makers.mjs";
 import { reasonKinds } from "../lib/reasons.mjs";
 
-const APP = (process.env.APP_URL ?? "http://localhost:3100").replace(/\/$/, "");
+const APP = (process.env.APP_URL || "http://localhost:3100").replace(/\/$/, "");
 const CDSCO = "https://cdscoonline.gov.in/CDSCO";
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 

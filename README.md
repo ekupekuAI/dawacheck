@@ -2,6 +2,8 @@
 
 **Before you buy medicine, see the maker's record.**
 
+Live: <https://dawacheck-sigma.vercel.app>
+
 Every month India's medicine regulator (CDSCO) tests medicines taken from shops and hospitals and publishes the batches that failed, with the maker's name and the reason. It is a long table, so nobody notices when the same maker fails again and again.
 
 DawaCheck is an AI agent that reads those records, remembers them, and tells a buyer the maker's history in a few lines. Every line links to the official record. It also remembers which makers that buyer uses, and warns them when a new failure is published.
