@@ -28,6 +28,16 @@ Each record has the medicine, the batch number, the maker and factory address, t
 
 Three agents share the work in one room ([Band](https://www.band.ai)): one fetches records, one recalls the history, one checks every citation. A person approves the final call.
 
+## Agents in a Band room
+
+Three agents work in a [Band](https://www.band.ai) room with the buyer:
+
+- **DawaCheck Memory**: "check SAI Parenterals" gets the maker's history from memory, then asks the Checker to verify it. Reply "hold" or "keep buying" and the decision is saved to memory.
+- **DawaCheck Checker**: matches every cited record against the official data and re-checks the newest one live on the CDSCO site.
+- **DawaCheck Fetcher**: reads CDSCO's newest list live and names the makers on it who already have a long record.
+
+Run them with the app running: `npm run agents`. Each agent needs its ID and key in `.env` (see `.env.example`).
+
 ## Why it needs memory
 
 - The same maker is written several different ways in the source. Memory joins them.
@@ -64,4 +74,5 @@ Never commit `.env`.
 | `app/api/brief` | The maker brief: official counts plus checked patterns from memory |
 | `app/api/notes` | Saves what the buyer says about a maker |
 | `scripts/init-bank.mjs`, `scripts/load-memory.mjs` | Set up the memory bank and load makers into it |
+| `band/agents.mts` | The three Band agents: Memory, Checker and Fetcher |
 | `.env.example` | The keys the project needs, without values |

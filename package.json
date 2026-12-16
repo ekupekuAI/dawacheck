@@ -10,9 +10,11 @@
     "lint": "next lint",
     "test": "node --test",
     "fetch-data": "node scripts/fetch-nsq.mjs",
-    "build-makers": "node scripts/build-makers.mjs"
+    "build-makers": "node scripts/build-makers.mjs",
+    "agents": "tsx --env-file=.env band/agents.mts"
   },
   "dependencies": {
+    "@band-ai/sdk": "^4.0.0",
     "lucide-react": "^1.48.0",
     "motion": "^13.4.4",
     "next": "14.2.35",
@@ -26,6 +28,7 @@
     "autoprefixer": "10.4.19",
     "postcss": "8.4.39",
     "tailwindcss": "3.4.6",
+    "tsx": "^4.23.15",
     "typescript": "5.5.3"
   }
 }
