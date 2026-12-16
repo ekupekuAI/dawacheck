@@ -56,4 +56,7 @@ Never commit `.env`.
 | --- | --- |
 | `data/nsq-snapshot.json` | Saved copy of the official records |
 | `scripts/fetch-nsq.mjs` | Downloads the records from the source |
+| `lib/makers.mjs` | Joins the many spellings of one maker into one maker |
+| `scripts/build-makers.mjs` | Builds `data/makers.json`, one entry per maker |
+| `data/makers.json` | Every maker with its failed batches, months and spellings |
 | `.env.example` | The keys the project needs, without values |

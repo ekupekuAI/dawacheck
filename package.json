@@ -6,6 +6,7 @@
   "type": "module",
   "scripts": {
     "fetch-data": "node scripts/fetch-nsq.mjs",
+    "build-makers": "node scripts/build-makers.mjs",
     "test": "node --test"
   }
 }
