@@ -18,11 +18,13 @@ It does three things:
 
 | | Link |
 | --- | --- |
-| Demo video | Coming soon |
+| Demo video | <https://youtu.be/BlbfvqoD2Wo> |
 | Article (Gingam Ekansh): memory with checked citations | <https://medium.com/@gekansh2007/a-plain-llm-said-zero-alerts-hindsight-found-27-c1bd449fded7> |
 | Article (Vaatsav Krishna Polisetty): team decisions and Band | <https://medium.com/@plkvk2007/hindsight-learned-our-buying-rules-from-three-clicks-12c72174014a> |
 | LinkedIn (Gingam Ekansh) | <https://www.linkedin.com/feed/update/urn:li:activity:7539216469948174336/> |
 | LinkedIn (Vaatsav Krishna Polisetty) | <https://www.linkedin.com/feed/update/urn:li:share:7539224685868343296/> |
+| Reddit (Gingam Ekansh) | <https://www.reddit.com/r/AIMemory/s/4QHt2GyAwZ> |
+| Reddit (Vaatsav Krishna Polisetty) | <https://www.reddit.com/r/aiagents/s/CqLFXXWbyx> |
 
 ## Who it is for
 
