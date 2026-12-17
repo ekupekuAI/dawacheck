@@ -54,6 +54,7 @@ export type BriefResult = {
   brief: {
     summary: string;
     buyerNotes: string[];
+    teamNote: string;
     patterns: { title: string; why: string; records: BriefRecord[] }[];
   };
   checks: { cited: number; verified: number; droppedIds: string[]; droppedPatterns: string[] };
@@ -66,4 +67,7 @@ export type DataFacts = {
   lastMonth: string;
   records: number;
   makers: number;
+  repeatMakers: number;
+  lastMonthCount: number;
+  trend: { month: string; count: number }[];
 };

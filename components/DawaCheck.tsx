@@ -5,10 +5,12 @@ import { BellRing, Factory, MapPin, Spline } from "lucide-react";
 import MakerSearch from "./MakerSearch";
 import Timeline from "./Timeline";
 import BriefCard from "./BriefCard";
-import NotesBox from "./NotesBox";
+import NotesBox, { type Saved } from "./NotesBox";
 import Compare from "./Compare";
 import RecordsTable from "./RecordsTable";
 import HowItWorks from "./HowItWorks";
+import ProblemHero from "./ProblemHero";
+import TeamPanel from "./TeamPanel";
 import type { BriefResult, DataFacts, MakerDetail } from "./types";
 import { monthLong, monthShort, plural } from "@/lib/format";
 
@@ -22,6 +24,7 @@ export default function DawaCheck({ facts, demo }: { facts: DataFacts; demo: { k
   const [brief, setBrief] = useState<Brief | null>(null);
   const [month, setMonth] = useState<string | null>(null);
   const [myMakers, setMyMakers] = useState<MyMaker[]>([]);
+  const [teamVersion, setTeamVersion] = useState(0);
   const askTicket = useRef(0);
 
   useEffect(() => {
@@ -62,9 +65,11 @@ export default function DawaCheck({ facts, demo }: { facts: DataFacts; demo: { k
     [askMemory],
   );
 
-  function remember(note: string) {
+  function remember(saved: Saved) {
     if (!maker) return;
-    if (/we buy from them/i.test(note) && !myMakers.some((entry) => entry.key === maker.key)) {
+    if (saved.kind === "decision") setTeamVersion((version) => version + 1);
+    const buys = saved.kind === "note" ? /we buy from them/i.test(saved.note) : saved.decision === "keep";
+    if (buys && !myMakers.some((entry) => entry.key === maker.key)) {
       const next = [...myMakers, { key: maker.key, name: maker.name, lastMonth: maker.lastMonth }];
       setMyMakers(next);
       localStorage.setItem(MY_MAKERS, JSON.stringify(next));
@@ -76,19 +81,22 @@ export default function DawaCheck({ facts, demo }: { facts: DataFacts; demo: { k
 
   return (
     <div className="mx-auto max-w-6xl px-4 pb-16 pt-8 sm:px-6">
-      <header className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <p className="font-mono text-sm font-medium uppercase tracking-widest text-teal-700">DawaCheck</p>
-          <h1 className="mt-1 text-3xl font-bold sm:text-4xl">Before you buy medicine, see the maker&apos;s record.</h1>
-        </div>
+      <header className="mb-6 flex flex-wrap items-center justify-between gap-4">
+        <p className="text-2xl font-bold">
+          Dawa<span className="text-teal-700">Check</span>
+          <span className="ml-3 hidden text-base font-normal text-muted sm:inline">Before you buy medicine, see the maker&apos;s record.</span>
+        </p>
         <p className="chip border-line bg-white text-muted">
-          {facts.records.toLocaleString("en-IN")} official failed-batch records, up to {monthLong(facts.lastMonth)}
+          Official CDSCO records, up to {monthLong(facts.lastMonth)}
         </p>
       </header>
 
-      <div className="mt-8 grid gap-6 lg:grid-cols-[1fr_300px]">
+      <ProblemHero facts={facts} />
+
+      <div className="mt-6 grid gap-6 lg:grid-cols-[1fr_300px]">
         <main className="min-w-0 space-y-6">
-          <section className="card p-6">
+          <section id="search" className="card scroll-mt-6 p-6">
+            <h2 className="mb-4 text-xl font-bold">Check a maker before you buy</h2>
             <MakerSearch onPick={(hit) => open(hit.key)} />
             <div className="mt-4 flex flex-wrap items-center gap-2">
               <span className="text-sm text-muted">Try:</span>
@@ -200,6 +208,7 @@ export default function DawaCheck({ facts, demo }: { facts: DataFacts; demo: { k
               </ul>
             )}
           </section>
+          <TeamPanel version={teamVersion} />
           <HowItWorks />
           <p className="px-1 text-sm text-muted">
             {plural(facts.makers, "maker")} in the records. Data:{" "}

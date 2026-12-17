@@ -93,15 +93,15 @@ const memory: Handler = async (turn) =>
         await tools.sendMessage("Ask me about a maker first, then tell me your decision.", [message.senderId]);
         return;
       }
-      const verb = /keep/i.test(decision[1]) ? "Keep buying from" : /stop/i.test(decision[1]) ? "Stop buying from" : "Hold purchases from";
-      const note = `Decision in the Band buying room: ${verb} ${current.name}.`;
+      const kind = /keep/i.test(decision[1]) ? "keep" : /stop/i.test(decision[1]) ? "stop" : "hold";
+      const verb = { hold: "Hold purchases from", keep: "Keep buying from", stop: "Stop buying from" }[kind];
       await getJson(`${APP}/api/notes`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ maker: current.key, note }),
+        body: JSON.stringify({ maker: current.key, decision: kind, source: "band" }),
       });
       await tools.sendMessage(
-        `Saved to memory: "${verb} ${current.name}." The next brief on this maker, here or in the DawaCheck app, will include your decision.`,
+        `Saved to memory: "${verb} ${current.name}." Memory is updating your team's buying rules, and the next brief on this maker, here or in the DawaCheck app, will include your decision.`,
         [message.senderId],
       );
       return;

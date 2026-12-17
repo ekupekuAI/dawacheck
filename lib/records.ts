@@ -51,6 +51,7 @@ type Loaded = {
   byId: Map<string, FailedBatch>;
   makers: MakerSummary[];
   byKey: Map<string, MakerSummary>;
+  perMonth: Record<string, number>;
 };
 
 let cache: Loaded | null = null;
@@ -74,6 +75,7 @@ function load(): Loaded {
     byId,
     makers,
     byKey: new Map(makers.map((maker) => [maker.key, maker])),
+    perMonth: snapshot.perMonth,
   };
   return cache;
 }
@@ -87,6 +89,13 @@ export function dataFacts() {
     lastMonth: data.lastMonth,
     records: data.total,
     makers: data.makers.length,
+    repeatMakers: data.makers.filter((maker) => maker.batches >= 3).length,
+    lastMonthCount: data.perMonth[data.lastMonth] ?? 0,
+    // Failed batches published each month from January 2024, for the trend chart.
+    trend: Object.entries(data.perMonth)
+      .filter(([month]) => month >= "2024-01")
+      .sort(([a], [b]) => a.localeCompare(b))
+      .map(([month, count]) => ({ month, count })),
   };
 }
 

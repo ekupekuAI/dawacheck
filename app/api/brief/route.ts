@@ -75,6 +75,7 @@ export async function GET(request: Request) {
       brief: {
         summary: checked.summary,
         buyerNotes: checked.buyerNotes,
+        teamNote: checked.teamNote,
         patterns: checked.patterns.map((pattern: { title: string; why: string; recordIds: string[] }) => ({
           title: pattern.title,
           why: pattern.why,

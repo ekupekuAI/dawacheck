@@ -80,6 +80,13 @@ function Ready({ result }: { result: BriefResult }) {
         ))}
       </ol>
 
+      {result.brief.teamNote && (
+        <div className="rounded-lg border border-warn-200 bg-warn-50 p-4">
+          <h3 className="label text-warn-800">Your team decided this before</h3>
+          <p className="mt-1">{result.brief.teamNote}</p>
+        </div>
+      )}
+
       {notes.length > 0 && (
         <div className="rounded-lg border border-teal-100 bg-teal-50 p-4">
           <h3 className="label text-teal-800">What you told me about this maker</h3>
