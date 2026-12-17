@@ -6,7 +6,13 @@ Live: <https://dawacheck-sigma.vercel.app>
 
 Every month India's medicine regulator (CDSCO) tests medicines taken from shops and hospitals and publishes the batches that failed, with the maker's name and the reason. It is a long table, so nobody notices when the same maker fails again and again.
 
-DawaCheck is an AI agent that reads those records, remembers them, and tells a buyer the maker's history in a few lines. Every line links to the official record. It also remembers which makers that buyer uses, and warns them when a new failure is published.
+DawaCheck is an AI agent that reads those records, remembers them, and tells a buyer the maker's history in a few lines. Every line links to the official record. It also remembers what the buying team decided about each maker, learns the team's own buying rules from those decisions, and reminds the team of a similar past decision when a new maker comes up.
+
+It does three things:
+
+- **Check a maker** before you buy: the maker's full record, a short brief from memory, and the team's past decisions.
+- **Check a medicine** (`/check`): type the batch number printed on a strip, or upload a whole stock list as a CSV, and see which batches are on the government's failed list.
+- **Decide as a team**: Hold, Keep buying or Stop buying, from the website or from the Band room. Memory turns these decisions into "How your team decides".
 
 ## Who it is for
 
@@ -41,7 +47,9 @@ All memory lives in one Hindsight bank (`dawacheck-nsq`). `scripts/init-bank.mjs
 | Form patterns | Hindsight observations, automatic | Hindsight turns the facts into its own observations. For SAI Parenterals, 36 facts led to 33 observations, such as acidity failures being concentrated in one injection. |
 | Recall one maker | `recall` with `tags: [maker:<key>]`, `tags_match: any_strict` | Everything memory holds about that maker, and nothing about any other. |
 | Answer | `reflect` with a `response_schema` | Memory returns a summary and patterns, each with the record IDs behind it. Our own counts from the data are passed as context. |
-| Buyer notes and decisions | `retain` with the maker tag | "We buy from them" on the website, or "hold" in Band, is saved, and the next answer includes it, in both places. |
+| Buyer notes and decisions | `retain` with the maker tag and `decision:<hold/keep/stop>` | "Hold purchases" on the website, or "hold" in Band, is saved with the maker's record at that moment, and the next answer includes it, in both places. |
+| Learn the team's rules | Hindsight mental model `team-buying-rules`, refreshed after each decision | Memory rewrites "How your team decides" from every decision so far. After three decisions it wrote: hold makers with many failures over a long period; keep buying when failures are few and old. |
+| Recall similar decisions | `reflect` over the maker's tag plus `decision` | When the team opens a new maker, the brief adds "Your team decided this before" with the closest past decision about another maker. |
 | Check | our code (`lib/checker.mjs`) | Every cited record ID is matched against the official data. Anything that does not match is dropped and counted. Live runs: 25 of 25, 18 of 18, 9 of 9. |
 
 The website and the Band agents use the same bank, so a decision made in the Band room shows up in the website's next answer, and the other way round.
@@ -92,7 +100,9 @@ Never commit `.env`.
 | `lib/hindsight.mjs` | Saves records into memory, recalls them, and asks memory for patterns |
 | `lib/checker.mjs` | Keeps only cited records that match the official data |
 | `app/api/brief` | The maker brief: official counts plus checked patterns from memory |
-| `app/api/notes` | Saves what the buyer says about a maker |
+| `app/api/notes` | Saves what the buyer says or decides about a maker |
+| `app/api/team` | The team's buying rules, written by memory |
+| `lib/batches.mjs`, `app/check`, `app/api/check` | Check a medicine: batch numbers and stock lists against the failed list |
 | `scripts/init-bank.mjs`, `scripts/load-memory.mjs` | Set up the memory bank and load makers into it |
 | `band/agents.mts` | The three Band agents: Memory, Checker and Fetcher |
 | `.env.example` | The keys the project needs, without values |

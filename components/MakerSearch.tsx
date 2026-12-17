@@ -15,6 +15,7 @@ export default function MakerSearch({ onPick }: Props) {
   const [active, setActive] = useState(0);
   const listId = useId();
   const latest = useRef(0);
+  const picked = useRef("");
 
   useEffect(() => {
     const typed = query.trim();
@@ -22,6 +23,8 @@ export default function MakerSearch({ onPick }: Props) {
       setHits([]);
       return;
     }
+    // The box was filled by picking a maker: do not search again or reopen the list.
+    if (typed === picked.current) return;
     const ticket = ++latest.current;
     const timer = setTimeout(async () => {
       const response = await fetch(`/api/makers?q=${encodeURIComponent(typed)}`);
@@ -36,6 +39,7 @@ export default function MakerSearch({ onPick }: Props) {
   }, [query]);
 
   function choose(hit: MakerHit) {
+    picked.current = hit.name;
     setQuery(hit.name);
     setOpen(false);
     onPick(hit);
@@ -58,7 +62,10 @@ export default function MakerSearch({ onPick }: Props) {
           className="h-14 w-full bg-transparent text-lg outline-none placeholder:text-muted/70"
           placeholder="Type a maker name, e.g. Unicure or SAI Parenterals"
           value={query}
-          onChange={(event) => setQuery(event.target.value)}
+          onChange={(event) => {
+            picked.current = "";
+            setQuery(event.target.value);
+          }}
           onFocus={() => hits.length && setOpen(true)}
           onBlur={() => setTimeout(() => setOpen(false), 120)}
           onKeyDown={(event) => {
