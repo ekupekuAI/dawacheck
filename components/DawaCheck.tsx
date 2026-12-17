@@ -1,7 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { BellRing, Factory, MapPin, Spline } from "lucide-react";
+import Link from "next/link";
+import { BellRing, Factory, MapPin, ScanLine, Spline } from "lucide-react";
 import MakerSearch from "./MakerSearch";
 import Timeline from "./Timeline";
 import BriefCard from "./BriefCard";
@@ -77,6 +78,11 @@ export default function DawaCheck({ facts, demo }: { facts: DataFacts; demo: { k
     askMemory(maker.key);
   }
 
+  useEffect(() => {
+    const key = new URLSearchParams(window.location.search).get("maker");
+    if (key) open(key);
+  }, [open]);
+
   const topReason = maker?.reasons[0];
 
   return (
@@ -86,9 +92,13 @@ export default function DawaCheck({ facts, demo }: { facts: DataFacts; demo: { k
           Dawa<span className="text-teal-700">Check</span>
           <span className="ml-3 hidden text-base font-normal text-muted sm:inline">Before you buy medicine, see the maker&apos;s record.</span>
         </p>
-        <p className="chip border-line bg-white text-muted">
-          Official CDSCO records, up to {monthLong(facts.lastMonth)}
-        </p>
+        <nav className="flex flex-wrap items-center gap-3">
+          <Link href="/check" className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-teal-700 px-4 font-bold text-white transition-colors hover:bg-teal-800">
+            <ScanLine aria-hidden className="h-5 w-5" />
+            Check a medicine
+          </Link>
+          <span className="chip border-line bg-white text-muted">Official CDSCO records, up to {monthLong(facts.lastMonth)}</span>
+        </nav>
       </header>
 
       <ProblemHero facts={facts} />

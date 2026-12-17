@@ -6,7 +6,8 @@
 
 import { readFileSync } from "node:fs";
 import path from "node:path";
-import { makerKey } from "./makers.mjs";
+import { makerKey, makerName } from "./makers.mjs";
+import { buildBatchIndex, checkItem } from "./batches.mjs";
 import { countReasonKinds, reasonKinds } from "./reasons.mjs";
 
 export type FailedBatch = {
@@ -164,4 +165,42 @@ export function getMaker(key: string): MakerRecord | null {
 /** Does this record ID exist in the saved official records? Used by the checker. */
 export function isOfficialRecord(id: string) {
   return load().byId.has(id);
+}
+
+export type StockItem = { medicine?: string; batch: string; maker?: string };
+
+let batchIndex: Map<string, FailedBatch[]> | null = null;
+
+/**
+ * Check a list of medicines (from a strip in hand or a stock file) against the
+ * official failed list. At most 500 items per call.
+ */
+export function checkStock(items: StockItem[]) {
+  const data = load();
+  if (!batchIndex) batchIndex = buildBatchIndex([...data.byId.values()]) as Map<string, FailedBatch[]>;
+  const makerBatches = new Map(data.makers.map((maker) => [maker.key, maker.batches]));
+  return items.slice(0, 500).map((item) => {
+    const result = checkItem(item, batchIndex!, makerBatches);
+    return {
+      medicine: item.medicine ?? "",
+      batch: item.batch,
+      maker: item.maker ?? "",
+      status: result.status as "failed" | "maker-record" | "not-listed",
+      makerBatches: result.makerBatches,
+      matches: (result.matches as FailedBatch[]).slice(0, 5).map((record) => {
+        const key = makerKey(record.makerRaw);
+        return {
+          id: record.id,
+          month: record.month,
+          product: record.product,
+          batch: record.batch,
+          makerKey: key,
+          makerName: data.byKey.get(key)?.name ?? (makerName(record.makerRaw) || "Maker not stated"),
+          kinds: reasonKinds(record.reason),
+          reason: record.reason,
+          testedBy: record.testedBy,
+        };
+      }),
+    };
+  });
 }
