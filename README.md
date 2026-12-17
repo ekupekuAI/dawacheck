@@ -14,6 +14,16 @@ It does three things:
 - **Check a medicine** (`/check`): type the batch number printed on a strip, or upload a whole stock list as a CSV, and see which batches are on the government's failed list.
 - **Decide as a team**: Hold, Keep buying or Stop buying, from the website or from the Band room. Memory turns these decisions into "How your team decides".
 
+## Write-ups and video
+
+| | Link |
+| --- | --- |
+| Demo video | Coming soon |
+| Article (Gingam Ekansh): memory with checked citations | <https://medium.com/@gekansh2007/a-plain-llm-said-zero-alerts-hindsight-found-27-c1bd449fded7> |
+| Article (Vaatsav Krishna Polisetty): team decisions and Band | <https://medium.com/@plkvk2007/hindsight-learned-our-buying-rules-from-three-clicks-12c72174014a> |
+| LinkedIn (Gingam Ekansh) | <https://www.linkedin.com/feed/update/urn:li:activity:7539216469948174336/> |
+| LinkedIn (Vaatsav Krishna Polisetty) | <https://www.linkedin.com/feed/update/urn:li:share:7539224685868343296/> |
+
 ## Who it is for
 
 The purchase manager of a hospital pharmacy, a pharmacy chain or a medicine distributor. One question: "Should I buy from this maker?"
