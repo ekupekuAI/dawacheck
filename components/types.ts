@@ -58,7 +58,13 @@ export type BriefResult = {
     patterns: { title: string; why: string; records: BriefRecord[] }[];
   };
   checks: { cited: number; verified: number; droppedIds: string[]; droppedPatterns: string[] };
-  memory: { recalled: number; byType: Record<string, number>; learnedNow: boolean };
+  memory: {
+    recalled: number;
+    byType: Record<string, number>;
+    learnedNow: boolean;
+    retained?: number;
+    ms?: { retain: number; recall: number; reflect: number };
+  };
 };
 
 export type DataFacts = {

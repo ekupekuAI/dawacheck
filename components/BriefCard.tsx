@@ -98,7 +98,9 @@ function Ready({ result }: { result: BriefResult }) {
         </div>
       )}
 
-      <p className="border-t border-line pt-4 text-sm text-muted">
+      <MemorySteps result={result} />
+
+      <p className="text-sm text-muted">
         Memory holds {plural(result.memory.recalled, "item")} about this maker: {plural(facts, "fact")} from the official
         records and {plural(observations, "pattern")} it formed on its own.
         {result.memory.learnedNow ? " It learned this maker just now, on your question." : ""}
@@ -134,5 +136,38 @@ function Pattern({ pattern }: { pattern: BriefResult["brief"]["patterns"][number
         </button>
       )}
     </li>
+  );
+}
+
+const seconds = (ms?: number) => (ms ? `${(ms / 1000).toFixed(1)} s` : "");
+
+/** The Hindsight calls behind this answer, in order, so the memory work is visible. */
+function MemorySteps({ result }: { result: BriefResult }) {
+  const { memory, checks } = result;
+  const steps = [
+    {
+      call: "retain",
+      did: memory.learnedNow
+        ? `saved ${plural(memory.retained ?? 0, "official record")} into memory, just now`
+        : "already knew this maker from earlier questions",
+      time: memory.learnedNow ? seconds(memory.ms?.retain) : "",
+    },
+    { call: "recall", did: `found ${plural(memory.recalled, "memory", "memories")} about this maker`, time: seconds(memory.ms?.recall) },
+    { call: "reflect", did: "wrote this brief from those memories", time: seconds(memory.ms?.reflect) },
+    { call: "check", did: `${checks.verified} of ${checks.cited} cited records match the official list`, time: "" },
+  ];
+  return (
+    <div className="border-t border-line pt-4">
+      <h3 className="label">What memory did for this answer</h3>
+      <ol className="mt-2 grid gap-2 sm:grid-cols-2">
+        {steps.map((step) => (
+          <li key={step.call} className="flex items-baseline gap-2 rounded-lg bg-canvas px-3 py-2 text-sm">
+            <span className="font-mono font-medium text-teal-800">{step.call}</span>
+            <span className="flex-1">{step.did}</span>
+            {step.time && <span className="font-mono text-xs text-muted">{step.time}</span>}
+          </li>
+        ))}
+      </ol>
+    </div>
   );
 }

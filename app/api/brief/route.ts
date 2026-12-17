@@ -32,12 +32,20 @@ export async function GET(request: Request) {
   try {
     // 1. Does memory know this maker yet? If not, learn it now, and wait
     //    until the records are stored so the answer can cite them.
+    const timer = () => { const start = Date.now(); return () => Date.now() - start; };
+    let took = timer();
     let recalled = (await recallMaker(maker.key)) as Recalled[];
+    let recallMs = took();
     let learnedNow = false;
+    let retainMs = 0;
     if (recalled.length === 0) {
+      took = timer();
       await retainBatches(maker.records, { wait: true });
+      retainMs = took();
       learnedNow = true;
+      took = timer();
       recalled = (await recallMaker(maker.key)) as Recalled[];
+      recallMs = took();
     }
 
     // 2. Ask memory for the patterns, with our own counts as context.
@@ -52,11 +60,13 @@ export async function GET(request: Request) {
     // 3. Keep only what matches this maker's official records. If nothing
     //    matched, memory was probably still filing them: ask once more.
     const byId = new Map(maker.records.map((record) => [record.id, record]));
+    took = timer();
     let checked = checkBrief((await reflectMaker(maker.key, facts)).structured_output, byId);
     if (checked.checks.verified === 0 && checked.checks.cited > 0) {
       await sleep(4000);
       checked = checkBrief((await reflectMaker(maker.key, facts)).structured_output, byId);
     }
+    const reflectMs = took();
 
     return NextResponse.json({
       source: SOURCE_URL,
@@ -94,7 +104,13 @@ export async function GET(request: Request) {
         })),
       },
       checks: checked.checks,
-      memory: { recalled: recalled.length, byType: countTypes(recalled), learnedNow },
+      memory: {
+        recalled: recalled.length,
+        byType: countTypes(recalled),
+        learnedNow,
+        retained: learnedNow ? maker.records.length : 0,
+        ms: { retain: retainMs, recall: recallMs, reflect: reflectMs },
+      },
     });
   } catch (error) {
     // Memory is down or slow: still show the official record, and say so.
