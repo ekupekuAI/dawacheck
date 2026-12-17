@@ -9,9 +9,9 @@ const STEPS = [
 
 export default function HowItWorks() {
   return (
-    <section className="card p-6">
+    <section className="card p-5">
       <h2 className="text-lg font-bold">How it works</h2>
-      <ol className="mt-4 space-y-4">
+      <ol className="mt-3 space-y-3">
         {STEPS.map((step, index) => (
           <li key={step.title} className="flex gap-3">
             <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-teal-50 text-teal-700">

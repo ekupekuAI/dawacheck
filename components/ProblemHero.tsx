@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { monthLong, monthShort } from "@/lib/format";
 import type { DataFacts } from "./types";
 
@@ -14,10 +14,11 @@ function barPath(x: number, y: number, width: number, base: number) {
 }
 
 /**
- * The opening screen: the size of the problem in one sentence, three numbers,
- * and a chart of failed batches published each month.
+ * The opening screen: the size of the problem in one sentence, the search box
+ * (passed in as children), three numbers and a chart of failed batches
+ * published each month.
  */
-export default function ProblemHero({ facts }: { facts: DataFacts }) {
+export default function ProblemHero({ facts, children }: { facts: DataFacts; children?: ReactNode }) {
   const [hover, setHover] = useState<number | null>(null);
   const trend = facts.trend;
   const first = trend.slice(0, 12);
@@ -46,27 +47,26 @@ export default function ProblemHero({ facts }: { facts: DataFacts }) {
 
   return (
     <section className="card overflow-hidden">
-      <div className="grid gap-8 p-6 sm:p-8 lg:grid-cols-[1.1fr_1fr]">
+      <div className="grid gap-8 p-6 sm:p-8 lg:grid-cols-[1.05fr_1fr] lg:gap-12">
         <div>
           <p className="font-mono text-sm font-medium uppercase tracking-widest text-teal-700">The problem</p>
-          <h1 className="mt-3 text-3xl font-bold leading-tight sm:text-4xl">
+          <h1 className="mt-2 text-3xl font-bold leading-tight sm:text-4xl">
             In {monthLong(facts.lastMonth)} alone, {facts.lastMonthCount} batches of medicine failed India&apos;s
             government quality tests.
           </h1>
-          <p className="mt-4 text-lg leading-relaxed text-muted">
-            Each failure is published in a long government list, month by month. Nobody connects them, so the same
-            makers keep failing and buyers keep ordering. DawaCheck remembers every record, joins them by maker, and
-            tells you a maker&apos;s history before you buy.
+          <p className="mt-3 text-lg leading-relaxed text-muted">
+            The list is public, but nobody adds it up, so the same makers keep failing and buyers keep ordering.
+            DawaCheck remembers every record and shows you a maker&apos;s history before you buy.
           </p>
+          {children && <div className="mt-6">{children}</div>}
+        </div>
 
-          <dl className="mt-6 grid grid-cols-3 gap-4">
+        <figure className="min-w-0">
+          <dl className="mb-6 grid grid-cols-3 gap-4">
             <Tile value={facts.records.toLocaleString("en-IN")} label="failed batches on record since 2019" />
             <Tile value={facts.repeatMakers.toLocaleString("en-IN")} label="makers failed three times or more" />
             <Tile value={`${growth}×`} label="more failures listed each month than in 2024" />
           </dl>
-        </div>
-
-        <figure className="min-w-0">
           <figcaption className="text-sm font-bold">Failed batches published each month</figcaption>
           <p className="text-sm text-muted">
             {monthLong(trend[0].month)} to {monthLong(facts.lastMonth)}, central and state labs

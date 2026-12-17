@@ -5,10 +5,10 @@ import { Search } from "lucide-react";
 import type { MakerHit } from "./types";
 import { monthShort, plural } from "@/lib/format";
 
-type Props = { onPick: (hit: MakerHit) => void };
+type Props = { onPick: (hit: MakerHit) => void; compact?: boolean };
 
 /** A search box that suggests makers as you type. Arrow keys and Enter work. */
-export default function MakerSearch({ onPick }: Props) {
+export default function MakerSearch({ onPick, compact = false }: Props) {
   const [query, setQuery] = useState("");
   const [hits, setHits] = useState<MakerHit[]>([]);
   const [open, setOpen] = useState(false);
@@ -47,10 +47,10 @@ export default function MakerSearch({ onPick }: Props) {
 
   return (
     <div className="relative">
-      <label htmlFor={`${listId}-input`} className="label">
+      <label htmlFor={`${listId}-input`} className={compact ? "sr-only" : "label"}>
         Search a medicine maker
       </label>
-      <div className="mt-2 flex items-center gap-3 rounded-xl border-2 border-line bg-white px-4 focus-within:border-teal-600">
+      <div className={`flex items-center gap-3 rounded-xl border-2 border-line bg-white px-4 focus-within:border-teal-600 ${compact ? "" : "mt-2"}`}>
         <Search aria-hidden className="h-5 w-5 shrink-0 text-muted" />
         <input
           id={`${listId}-input`}
@@ -59,8 +59,8 @@ export default function MakerSearch({ onPick }: Props) {
           aria-controls={listId}
           aria-activedescendant={open && hits[active] ? `${listId}-${active}` : undefined}
           autoComplete="off"
-          className="h-14 w-full bg-transparent text-lg outline-none placeholder:text-muted/70"
-          placeholder="Type a maker name, e.g. Unicure or SAI Parenterals"
+          className={`w-full bg-transparent text-lg outline-none placeholder:text-muted/70 ${compact ? "h-12" : "h-14"}`}
+          placeholder={compact ? "Check another maker, e.g. Unicure or SAI Parenterals" : "Type a maker name, e.g. Unicure or SAI Parenterals"}
           value={query}
           onChange={(event) => {
             picked.current = "";

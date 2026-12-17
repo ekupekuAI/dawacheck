@@ -59,7 +59,7 @@ export default function Compare({ makerName, withMemory, official }: Props) {
   }
 
   return (
-    <section className="card p-6">
+    <section className="card p-5 sm:p-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="flex items-center gap-2 text-lg font-bold">
           <Scale aria-hidden className="h-5 w-5 text-teal-700" />

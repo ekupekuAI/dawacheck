@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { BrainCircuit, CircleAlert, ShieldCheck } from "lucide-react";
+import { BrainCircuit, ChevronDown, CircleAlert, ShieldCheck } from "lucide-react";
 import type { BriefResult } from "./types";
 import Kinds from "./Kinds";
 import { monthShort, plural } from "@/lib/format";
@@ -16,7 +16,7 @@ const EMPTY_NOTE = /\bno (?:additional |other |personal )?(?:notes|opinions|comm
 
 export default function BriefCard(props: Props) {
   return (
-    <section aria-live="polite" className="card animate-rise p-6">
+    <section aria-live="polite" className="card animate-rise p-5 sm:p-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="flex items-center gap-2 text-xl font-bold">
           <BrainCircuit aria-hidden className="h-6 w-6 text-teal-700" />
@@ -63,27 +63,30 @@ function CheckedBadge({ checks }: { checks: BriefResult["checks"] }) {
 
 function Ready({ result }: { result: BriefResult }) {
   const notes = result.brief.buyerNotes.filter((note) => note.trim() && !EMPTY_NOTE.test(note));
-  const facts = result.memory.byType.world ?? 0;
-  const observations = result.memory.byType.observation ?? 0;
 
   return (
-    <div className="mt-4 space-y-5">
+    <div className="mt-4 space-y-4">
       <p className="text-lg leading-relaxed">{result.brief.summary}</p>
-
-      {result.brief.patterns.length === 0 && (
-        <p className="text-muted">Memory found no pattern it could back with an official record.</p>
-      )}
-
-      <ol className="space-y-4">
-        {result.brief.patterns.map((pattern) => (
-          <Pattern key={pattern.title} pattern={pattern} />
-        ))}
-      </ol>
 
       {result.brief.teamNote && (
         <div className="rounded-lg border border-warn-200 bg-warn-50 p-4">
           <h3 className="label text-warn-800">Your team decided this before</h3>
           <p className="mt-1">{result.brief.teamNote}</p>
+        </div>
+      )}
+
+      {result.brief.patterns.length === 0 && (
+        <p className="text-muted">Memory found no pattern it could back with an official record.</p>
+      )}
+
+      {result.brief.patterns.length > 0 && (
+        <div>
+          <h3 className="label mb-2">Patterns memory found · click one to see its records</h3>
+          <ol className="grid gap-3 xl:grid-cols-2 xl:items-start">
+            {result.brief.patterns.map((pattern, index) => (
+              <Pattern key={pattern.title} pattern={pattern} startOpen={index === 0} />
+            ))}
+          </ol>
         </div>
       )}
 
@@ -99,41 +102,46 @@ function Ready({ result }: { result: BriefResult }) {
       )}
 
       <MemorySteps result={result} />
-
-      <p className="text-sm text-muted">
-        Memory holds {plural(result.memory.recalled, "item")} about this maker: {plural(facts, "fact")} from the official
-        records and {plural(observations, "pattern")} it formed on its own.
-        {result.memory.learnedNow ? " It learned this maker just now, on your question." : ""}
-      </p>
     </div>
   );
 }
 
-function Pattern({ pattern }: { pattern: BriefResult["brief"]["patterns"][number] }) {
-  const [all, setAll] = useState(false);
-  const shown = all ? pattern.records : pattern.records.slice(0, 3);
+function Pattern({ pattern, startOpen }: { pattern: BriefResult["brief"]["patterns"][number]; startOpen: boolean }) {
+  const [open, setOpen] = useState(startOpen);
+  const latest = pattern.records.map((record) => record.month).sort().at(-1);
   return (
-    <li className="rounded-lg border border-line p-4">
-      <h3 className="text-lg font-bold">{pattern.title}</h3>
-      <p className="mt-1 text-muted">{pattern.why}</p>
-      <ul className="mt-3 divide-y divide-line">
-        {shown.map((record) => (
-          <li key={record.id} className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 py-2">
-            <span>
-              <span className="font-bold">{record.product}</span>
-              <span className="ml-2 font-mono text-sm text-muted">batch {record.batch || "not stated"}</span>
-            </span>
-            <span className="flex items-center gap-3 text-sm text-muted">
-              <Kinds kinds={record.kinds} />
-              <span className="whitespace-nowrap">{monthShort(record.month)}</span>
-            </span>
-          </li>
-        ))}
-      </ul>
-      {pattern.records.length > 3 && (
-        <button type="button" className="mt-2 text-sm font-bold text-teal-700 underline-offset-4 hover:underline" onClick={() => setAll(!all)}>
-          {all ? "Show fewer" : `Show all ${pattern.records.length} records`}
-        </button>
+    <li className="rounded-lg border border-line">
+      <button
+        type="button"
+        aria-expanded={open}
+        onClick={() => setOpen(!open)}
+        className="flex min-h-12 w-full items-center justify-between gap-3 rounded-lg px-4 py-2 text-left transition-colors hover:bg-canvas"
+      >
+        <span className="font-bold">{pattern.title}</span>
+        <span className="flex shrink-0 items-center gap-2 text-sm text-muted">
+          {plural(pattern.records.length, "record")}
+          {latest ? `, latest ${monthShort(latest)}` : ""}
+          <ChevronDown aria-hidden className={`h-4 w-4 transition-transform ${open ? "rotate-180" : ""}`} />
+        </span>
+      </button>
+      {open && (
+        <div className="border-t border-line px-4 pb-3 pt-3">
+          <p className="text-sm text-muted">{pattern.why}</p>
+          <ul className="mt-2 max-h-64 divide-y divide-line overflow-y-auto pr-1">
+            {pattern.records.map((record) => (
+              <li key={record.id} className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 py-2">
+                <span>
+                  <span className="font-bold">{record.product}</span>
+                  <span className="ml-2 font-mono text-sm text-muted">batch {record.batch || "not stated"}</span>
+                </span>
+                <span className="flex items-center gap-3 text-sm text-muted">
+                  <Kinds kinds={record.kinds} />
+                  <span className="whitespace-nowrap">{monthShort(record.month)}</span>
+                </span>
+              </li>
+            ))}
+          </ul>
+        </div>
       )}
     </li>
   );
@@ -152,7 +160,11 @@ function MemorySteps({ result }: { result: BriefResult }) {
         : "already knew this maker from earlier questions",
       time: memory.learnedNow ? seconds(memory.ms?.retain) : "",
     },
-    { call: "recall", did: `found ${plural(memory.recalled, "memory", "memories")} about this maker`, time: seconds(memory.ms?.recall) },
+    {
+      call: "recall",
+      did: `found ${plural(memory.recalled, "memory", "memories")}: ${plural(memory.byType.world ?? 0, "fact")} and ${plural(memory.byType.observation ?? 0, "pattern")} it formed itself`,
+      time: seconds(memory.ms?.recall),
+    },
     { call: "reflect", did: "wrote this brief from those memories", time: seconds(memory.ms?.reflect) },
     { call: "check", did: `${checks.verified} of ${checks.cited} cited records match the official list`, time: "" },
   ];

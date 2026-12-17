@@ -134,8 +134,8 @@ export default function CheckMedicine({ records, lastMonth, source }: { records:
   const watch = stock?.filter((row) => row.status === "maker-record").length ?? 0;
 
   return (
-    <div className="mx-auto max-w-4xl px-4 pb-16 pt-8 sm:px-6">
-      <header className="mb-6 flex flex-wrap items-center justify-between gap-4">
+    <div className="mx-auto max-w-[1600px] px-4 pb-10 pt-5 sm:px-6 lg:px-8">
+      <header className="mb-5 flex flex-wrap items-center justify-between gap-4">
         <Link href="/" className="text-2xl font-bold">
           Dawa<span className="text-teal-700">Check</span>
         </Link>
@@ -145,6 +145,7 @@ export default function CheckMedicine({ records, lastMonth, source }: { records:
         </Link>
       </header>
 
+      <div className="grid gap-5 lg:grid-cols-2 lg:items-start">
       <section className="card p-6 sm:p-8">
         <p className="font-mono text-sm font-medium uppercase tracking-widest text-teal-700">Check a medicine</p>
         <h1 className="mt-2 text-3xl font-bold sm:text-4xl">Is the medicine in your hand on the failed list?</h1>
@@ -194,7 +195,7 @@ export default function CheckMedicine({ records, lastMonth, source }: { records:
         <div aria-live="polite">{single && <SingleResult result={single} records={records} lastMonth={lastMonth} />}</div>
       </section>
 
-      <section className="card mt-6 p-6 sm:p-8">
+      <section className="card min-w-0 p-6 sm:p-8">
         <h2 className="flex items-center gap-2 text-2xl font-bold">
           <FileUp aria-hidden className="h-6 w-6 text-teal-700" />
           Check your whole stock
@@ -255,8 +256,8 @@ export default function CheckMedicine({ records, lastMonth, source }: { records:
               <span className="font-bold text-stop-700">{plural(failed, "batch", "batches")} on the failed list.</span>{" "}
               {watch > 0 && <span className="font-bold text-warn-800">{plural(watch, "more is", "more are")} from makers with a long record.</span>}
             </p>
-            <div className="mt-4 overflow-x-auto">
-              <table className="w-full min-w-[640px] text-left">
+            <div className="mt-4 max-h-[30rem] overflow-auto">
+              <table className="w-full min-w-[520px] text-left">
                 <thead>
                   <tr className="border-b border-line">
                     <th scope="col" className="label py-2 pr-4">Result</th>
@@ -300,6 +301,7 @@ export default function CheckMedicine({ records, lastMonth, source }: { records:
           </div>
         )}
       </section>
+      </div>
 
       <p className="mt-6 text-sm leading-relaxed text-muted">
         &ldquo;Not on the failed list&rdquo; is not a guarantee of quality: the government tests a sample of batches, not

@@ -57,12 +57,12 @@ export default function TeamPanel({ version }: { version: number }) {
     });
 
   return (
-    <section className="card p-6">
+    <section className="card p-5">
       <h2 className="flex items-center gap-2 text-lg font-bold">
         <UsersRound aria-hidden className="h-5 w-5 text-teal-700" />
         How your team decides
       </h2>
-      <p className="mt-1 text-sm text-muted">Learned by memory from your team&apos;s Hold and Keep buying decisions.</p>
+      <p className="mt-1 text-sm text-muted">Written by memory from your team&apos;s decisions. Click a rule to see the decision behind it.</p>
 
       {failed && <p className="mt-3 text-sm text-stop-700">Memory could not be reached.</p>}
       {!failed && rules === null && <div className="mt-3 h-16 animate-pulse rounded bg-canvas" />}
@@ -74,16 +74,22 @@ export default function TeamPanel({ version }: { version: number }) {
       )}
       {lines.length > 0 && (
         <ul className="mt-3 space-y-2 text-sm leading-relaxed">
-          {lines.map((line, index) => (
-            <li key={index} className="rounded-lg bg-teal-50 p-3">
-              {line.rule && <p className="font-bold text-teal-900">{line.rule}</p>}
-              {line.example && (
-                <p className={line.rule ? "mt-1 text-xs text-muted" : ""}>
-                  <Line text={line.example} />
-                </p>
-              )}
-            </li>
-          ))}
+          {lines.map((line, index) =>
+            line.rule && line.example ? (
+              <li key={index} className="rounded-lg bg-teal-50">
+                <details>
+                  <summary className="cursor-pointer select-none rounded-lg px-3 py-2 font-bold text-teal-900">{line.rule}</summary>
+                  <p className="px-3 pb-3 text-xs text-muted">
+                    <Line text={line.example} />
+                  </p>
+                </details>
+              </li>
+            ) : (
+              <li key={index} className="rounded-lg bg-teal-50 px-3 py-2">
+                {line.rule ? <p className="font-bold text-teal-900">{line.rule}</p> : <p className="line-clamp-3"><Line text={line.example} /></p>}
+              </li>
+            ),
+          )}
         </ul>
       )}
       {refreshedAt && lines.length > 0 && (

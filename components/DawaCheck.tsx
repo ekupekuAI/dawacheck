@@ -13,7 +13,7 @@ import HowItWorks from "./HowItWorks";
 import ProblemHero from "./ProblemHero";
 import TeamPanel from "./TeamPanel";
 import type { BriefResult, DataFacts, MakerDetail } from "./types";
-import { monthLong, monthShort, plural } from "@/lib/format";
+import { monthLong, monthShort } from "@/lib/format";
 
 type Brief = { state: "loading"; learning: boolean } | { state: "error"; message: string } | { state: "ready"; result: BriefResult };
 type MyMaker = { key: string; name: string; lastMonth: string };
@@ -21,6 +21,9 @@ type MyMaker = { key: string; name: string; lastMonth: string };
 const MY_MAKERS = "dawacheck:my-makers";
 
 export default function DawaCheck({ facts, demo }: { facts: DataFacts; demo: { key: string; name: string }[] }) {
+  // Once a maker has been opened, the opening banner shrinks to one line so
+  // the maker's record is the first thing on screen.
+  const [started, setStarted] = useState(false);
   const [maker, setMaker] = useState<MakerDetail | null>(null);
   const [brief, setBrief] = useState<Brief | null>(null);
   const [month, setMonth] = useState<string | null>(null);
@@ -55,16 +58,31 @@ export default function DawaCheck({ facts, demo }: { facts: DataFacts; demo: { k
 
   const open = useCallback(
     async (key: string) => {
+      setStarted(true);
       setMonth(null);
       setMaker(null);
+      setBrief(null);
+      window.scrollTo({ top: 0 });
       const response = await fetch(`/api/makers/${encodeURIComponent(key)}`);
-      if (!response.ok) return;
+      if (!response.ok) {
+        setStarted(false);
+        return;
+      }
       const data = await response.json();
       setMaker(data.maker);
       askMemory(key);
     },
     [askMemory],
   );
+
+  function goHome() {
+    askTicket.current++;
+    setStarted(false);
+    setMaker(null);
+    setBrief(null);
+    setMonth(null);
+    window.history.replaceState(null, "", window.location.pathname);
+  }
 
   function remember(saved: Saved) {
     if (!maker) return;
@@ -85,30 +103,60 @@ export default function DawaCheck({ facts, demo }: { facts: DataFacts; demo: { k
 
   const topReason = maker?.reasons[0];
 
+  const watchList = (
+    <section className="card p-5">
+      <h2 className="flex items-center gap-2 text-lg font-bold">
+        <BellRing aria-hidden className="h-5 w-5 text-teal-700" />
+        Makers you buy from
+      </h2>
+      {myMakers.length === 0 ? (
+        <p className="mt-2 text-sm text-muted">Open a maker and press &ldquo;Keep buying&rdquo;. It will be watched here.</p>
+      ) : (
+        <ul className="mt-3 space-y-2">
+          {myMakers.map((entry) => {
+            const fresh = entry.lastMonth === facts.lastMonth;
+            return (
+              <li key={entry.key}>
+                <button
+                  type="button"
+                  onClick={() => open(entry.key)}
+                  className="w-full rounded-lg border border-line px-3 py-2 text-left transition-colors hover:border-teal-600"
+                >
+                  <span className="font-bold">{entry.name}</span>
+                  <span className={`block text-sm ${fresh ? "font-bold text-warn-800" : "text-muted"}`}>
+                    {fresh ? `New failed batch in ${monthLong(facts.lastMonth)}` : `Last failure ${monthShort(entry.lastMonth)}`}
+                  </span>
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </section>
+  );
+
   return (
-    <div className="mx-auto max-w-6xl px-4 pb-16 pt-8 sm:px-6">
-      <header className="mb-6 flex flex-wrap items-center justify-between gap-4">
-        <p className="text-2xl font-bold">
+    <div className="mx-auto max-w-[1600px] px-4 pb-10 pt-5 sm:px-6 lg:px-8">
+      <header className="mb-5 flex flex-wrap items-center justify-between gap-3">
+        <button type="button" onClick={goHome} className="text-left text-2xl font-bold" aria-label="DawaCheck home">
           Dawa<span className="text-teal-700">Check</span>
-          <span className="ml-3 hidden text-base font-normal text-muted sm:inline">Before you buy medicine, see the maker&apos;s record.</span>
-        </p>
+          <span className="ml-3 hidden text-base font-normal text-muted md:inline">Before you buy medicine, see the maker&apos;s record.</span>
+        </button>
         <nav className="flex flex-wrap items-center gap-3">
+          <span className="chip hidden border-line bg-white text-muted sm:inline-flex">Official CDSCO records, up to {monthLong(facts.lastMonth)}</span>
           <Link href="/check" className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-teal-700 px-4 font-bold text-white transition-colors hover:bg-teal-800">
             <ScanLine aria-hidden className="h-5 w-5" />
             Check a medicine
           </Link>
-          <span className="chip border-line bg-white text-muted">Official CDSCO records, up to {monthLong(facts.lastMonth)}</span>
         </nav>
       </header>
 
-      <ProblemHero facts={facts} />
-
-      <div className="mt-6 grid gap-6 lg:grid-cols-[1fr_300px]">
-        <main className="min-w-0 space-y-6">
-          <section id="search" className="card scroll-mt-6 p-6">
-            <h2 className="mb-4 text-xl font-bold">Check a maker before you buy</h2>
+      {!started && (
+        <>
+          <ProblemHero facts={facts}>
+            <h2 className="mb-3 text-xl font-bold">Check a maker before you buy</h2>
             <MakerSearch onPick={(hit) => open(hit.key)} />
-            <div className="mt-4 flex flex-wrap items-center gap-2">
+            <div className="mt-3 flex flex-wrap items-center gap-2">
               <span className="text-sm text-muted">Try:</span>
               {demo.map((entry) => (
                 <button
@@ -121,114 +169,108 @@ export default function DawaCheck({ facts, demo }: { facts: DataFacts; demo: { k
                 </button>
               ))}
             </div>
+          </ProblemHero>
+
+          <div className="mt-5 grid gap-5 lg:grid-cols-3">
+            <HowItWorks />
+            <TeamPanel version={teamVersion} />
+            {watchList}
+          </div>
+        </>
+      )}
+
+      {started && (
+        <>
+          <section className="card flex flex-col gap-3 p-4 lg:flex-row lg:items-center lg:gap-6">
+            <div className="min-w-0 flex-1">
+              <MakerSearch compact onPick={(hit) => open(hit.key)} />
+            </div>
+            <p className="text-sm text-muted">
+              <strong className="text-ink">{facts.lastMonthCount}</strong> batches failed in {monthLong(facts.lastMonth)}
+              <span className="mx-2">·</span>
+              <strong className="text-ink">{facts.records.toLocaleString("en-IN")}</strong> on record since 2019
+              <span className="mx-2">·</span>
+              <strong className="text-ink">{facts.repeatMakers}</strong> makers failed 3+ times
+            </p>
           </section>
 
-          {maker && (
-            <>
-              <section className="card animate-rise p-6">
-                <div className="flex flex-wrap items-start justify-between gap-4">
-                  <div>
-                    <h2 className="flex items-center gap-2 text-2xl font-bold">
-                      <Factory aria-hidden className="h-6 w-6 text-teal-700" />
-                      {maker.name}
-                    </h2>
-                    <p className="mt-1 flex items-center gap-1 text-muted">
-                      <MapPin aria-hidden className="h-4 w-4" />
-                      {maker.states.join(", ") || "State not stated in the records"}
-                    </p>
-                  </div>
-                  {maker.spellings > 1 && (
-                    <span className="chip border-teal-100 bg-teal-50 text-teal-800">
-                      <Spline aria-hidden className="h-4 w-4" />
-                      Written {maker.spellings} different ways in the records, joined into one maker
-                    </span>
-                  )}
-                </div>
+          <div className="mt-5 grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(340px,400px)]">
+            <main className="min-w-0 space-y-5">
+              {!maker && <div className="card h-72 animate-pulse" role="status" aria-label="Loading the maker's record" />}
 
-                <dl className="mt-6 grid grid-cols-2 gap-4 sm:grid-cols-4">
-                  <Stat label="Failed batches" value={maker.batches.toLocaleString("en-IN")} />
-                  <Stat label="Months with a failure" value={String(maker.months.length)} />
-                  <Stat label="First and last" value={`${monthShort(maker.firstMonth)} – ${monthShort(maker.lastMonth)}`} />
-                  <Stat label="Most common problem" value={topReason ? `${topReason.kind} (${topReason.count})` : "—"} />
-                </dl>
-
-                <div className="mt-6">
-                  <p className="label mb-2">Failed batches by month · click a month to see its records</p>
-                  <Timeline
-                    perMonth={maker.perMonth}
-                    firstMonth={maker.firstMonth}
-                    lastMonth={facts.lastMonth}
-                    selected={month}
-                    onSelect={setMonth}
-                  />
-                </div>
-              </section>
-
-              {brief && <BriefCard {...brief} />}
-
-              <NotesBox key={maker.key} makerKey={maker.key} makerName={maker.name} onSaved={remember} />
-
-              <Compare
-                key={`compare-${maker.key}`}
-                makerName={maker.name}
-                withMemory={brief?.state === "ready" ? brief.result.brief.summary : null}
-                official={{ batches: maker.batches, lastMonth: maker.lastMonth }}
-              />
-
-              <RecordsTable records={maker.records} month={month} onClearMonth={() => setMonth(null)} source={facts.source} />
-            </>
-          )}
-
-          <p className="text-sm leading-relaxed text-muted">
-            A failed batch is one batch that failed one government lab test. It is not a verdict on the maker. DawaCheck
-            shows the regulator&apos;s own published records and adds no judgement of its own. The records say that a batch
-            failed and why; they do not say what happened afterwards.
-          </p>
-        </main>
-
-        <aside className="space-y-6">
-          <section className="card p-6">
-            <h2 className="flex items-center gap-2 text-lg font-bold">
-              <BellRing aria-hidden className="h-5 w-5 text-teal-700" />
-              Makers you buy from
-            </h2>
-            {myMakers.length === 0 ? (
-              <p className="mt-2 text-sm text-muted">
-                Open a maker and press &ldquo;We buy from them.&rdquo; It will be watched here.
-              </p>
-            ) : (
-              <ul className="mt-3 space-y-2">
-                {myMakers.map((entry) => {
-                  const fresh = entry.lastMonth === facts.lastMonth;
-                  return (
-                    <li key={entry.key}>
-                      <button
-                        type="button"
-                        onClick={() => open(entry.key)}
-                        className="w-full rounded-lg border border-line p-3 text-left transition-colors hover:border-teal-600"
-                      >
-                        <span className="font-bold">{entry.name}</span>
-                        <span className={`mt-1 block text-sm ${fresh ? "font-bold text-warn-800" : "text-muted"}`}>
-                          {fresh ? `New failed batch in ${monthLong(facts.lastMonth)}` : `Last failure ${monthShort(entry.lastMonth)}`}
+              {maker && (
+                <>
+                  <section className="card animate-rise p-5 sm:p-6">
+                    <div className="flex flex-wrap items-start justify-between gap-3">
+                      <div>
+                        <h1 className="flex items-center gap-2 text-2xl font-bold">
+                          <Factory aria-hidden className="h-6 w-6 shrink-0 text-teal-700" />
+                          {maker.name}
+                        </h1>
+                        <p className="mt-1 flex items-center gap-1 text-muted">
+                          <MapPin aria-hidden className="h-4 w-4" />
+                          {maker.states.join(", ") || "State not stated in the records"}
+                        </p>
+                      </div>
+                      {maker.spellings > 1 && (
+                        <span className="chip whitespace-normal border-teal-100 bg-teal-50 text-teal-800">
+                          <Spline aria-hidden className="h-4 w-4 shrink-0" />
+                          Written {maker.spellings} different ways in the records, joined into one maker
                         </span>
-                      </button>
-                    </li>
-                  );
-                })}
-              </ul>
-            )}
-          </section>
-          <TeamPanel version={teamVersion} />
-          <HowItWorks />
-          <p className="px-1 text-sm text-muted">
-            {plural(facts.makers, "maker")} in the records. Data:{" "}
-            <a href={facts.source} target="_blank" rel="noreferrer" className="underline underline-offset-4">
-              CDSCO
-            </a>
-            .
-          </p>
-        </aside>
-      </div>
+                      )}
+                    </div>
+
+                    <div className="mt-5 grid gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)] xl:items-end">
+                      <dl className="grid grid-cols-2 gap-4">
+                        <Stat label="Failed batches" value={maker.batches.toLocaleString("en-IN")} />
+                        <Stat label="Months with a failure" value={String(maker.months.length)} />
+                        <Stat label="First and last" value={`${monthShort(maker.firstMonth)} – ${monthShort(maker.lastMonth)}`} />
+                        <Stat label="Most common problem" value={topReason ? `${topReason.kind} (${topReason.count})` : "—"} />
+                      </dl>
+                      <div className="min-w-0">
+                        <p className="label mb-2">Failed batches by month · click a month to see its records</p>
+                        <Timeline
+                          perMonth={maker.perMonth}
+                          firstMonth={maker.firstMonth}
+                          lastMonth={facts.lastMonth}
+                          selected={month}
+                          onSelect={setMonth}
+                        />
+                      </div>
+                    </div>
+                  </section>
+
+                  {brief && <BriefCard {...brief} />}
+
+                  <Compare
+                    key={`compare-${maker.key}`}
+                    makerName={maker.name}
+                    withMemory={brief?.state === "ready" ? brief.result.brief.summary : null}
+                    official={{ batches: maker.batches, lastMonth: maker.lastMonth }}
+                  />
+
+                  <RecordsTable records={maker.records} month={month} onClearMonth={() => setMonth(null)} source={facts.source} />
+                </>
+              )}
+            </main>
+
+            <aside className="space-y-5 lg:sticky lg:top-4 lg:max-h-[calc(100vh-2rem)] lg:self-start lg:overflow-y-auto">
+              {maker && <NotesBox key={maker.key} makerKey={maker.key} makerName={maker.name} onSaved={remember} />}
+              <TeamPanel version={teamVersion} />
+              {watchList}
+            </aside>
+          </div>
+        </>
+      )}
+
+      <p className="mt-6 text-sm text-muted">
+        A failed batch is one batch that failed one government lab test, not a verdict on the maker. DawaCheck shows the
+        regulator&apos;s own records and adds no judgement. Data:{" "}
+        <a href={facts.source} target="_blank" rel="noreferrer" className="underline underline-offset-4">
+          CDSCO
+        </a>
+        , {facts.makers.toLocaleString("en-IN")} makers.
+      </p>
     </div>
   );
 }

@@ -16,25 +16,35 @@ type Props = {
 export default function RecordsTable({ records, month, onClearMonth, source }: Props) {
   const [all, setAll] = useState(false);
   const rows = month ? records.filter((record) => record.month === month) : records;
-  const shown = all || month ? rows : rows.slice(0, 8);
+  const open = all || Boolean(month);
 
   return (
-    <section className="card p-6">
-      <div className="flex flex-wrap items-baseline justify-between gap-3">
+    <section className="card p-5 sm:p-6">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="text-lg font-bold">
           {month ? `Failed batches in ${monthLong(month)}` : "Every failed batch on record"}
           <span className="ml-2 font-normal text-muted">({plural(rows.length, "record")})</span>
         </h2>
-        {month && (
-          <button type="button" onClick={onClearMonth} className="text-sm font-bold text-teal-700 underline-offset-4 hover:underline">
+        {month ? (
+          <button type="button" onClick={onClearMonth} className="min-h-11 text-sm font-bold text-teal-700 underline-offset-4 hover:underline">
             Show all months
+          </button>
+        ) : (
+          <button
+            type="button"
+            aria-expanded={open}
+            onClick={() => setAll(!all)}
+            className="min-h-11 rounded-lg border-2 border-teal-700 px-4 text-sm font-bold text-teal-800 transition-colors hover:bg-teal-50"
+          >
+            {all ? "Hide the records" : "Show the records"}
           </button>
         )}
       </div>
 
-      <div className="mt-4 overflow-x-auto">
+      {open && (
+      <div className="mt-4 max-h-[28rem] overflow-auto">
         <table className="w-full min-w-[640px] text-left">
-          <thead>
+          <thead className="sticky top-0 bg-white">
             <tr className="border-b border-line">
               <th scope="col" className="label py-2 pr-4">Month</th>
               <th scope="col" className="label py-2 pr-4">Medicine</th>
@@ -44,7 +54,7 @@ export default function RecordsTable({ records, month, onClearMonth, source }: P
             </tr>
           </thead>
           <tbody className="divide-y divide-line">
-            {shown.map((record) => (
+            {rows.map((record) => (
               <tr key={record.id} className="align-top">
                 <td className="whitespace-nowrap py-3 pr-4 text-muted">{monthShort(record.month)}</td>
                 <td className="py-3 pr-4">
@@ -64,14 +74,9 @@ export default function RecordsTable({ records, month, onClearMonth, source }: P
           </tbody>
         </table>
       </div>
-
-      {!month && rows.length > 8 && (
-        <button type="button" onClick={() => setAll(!all)} className="mt-3 text-sm font-bold text-teal-700 underline-offset-4 hover:underline">
-          {all ? "Show fewer" : `Show all ${rows.length} records`}
-        </button>
       )}
 
-      <p className="mt-4 text-sm text-muted">
+      <p className="mt-3 text-sm text-muted">
         Source:{" "}
         <a href={source} target="_blank" rel="noreferrer" className="font-bold text-teal-700 underline underline-offset-4">
           CDSCO list of medicines declared Not of Standard Quality
